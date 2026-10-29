@@ -50,7 +50,7 @@
   .ex>summary::-webkit-details-marker{display:none;}
   .ex .exn{font-size:14px; font-weight:500;}
   .ex .ext{font-size:11px; color:var(--muted); display:block; margin-top:1px;}
-  .ex .exv{font-size:13px; font-weight:600; color:var(--acc); white-space:nowrap; flex-shrink:0; text-align:right;}
+  .ex .exv{font-size:13px; font-weight:600; color:var(--acc); white-space:normal; max-width:46%; flex-shrink:0; text-align:right; overflow-wrap:anywhere;}
   .ex>summary .exn{overflow-wrap:anywhere;}
   .ex[open] .exv{color:var(--muted);}
   .exbody{padding:0 14px 14px; border-top:1px solid var(--line);}
@@ -523,18 +523,28 @@ const EX = {
     ng:["フォームが崩れて雑に跳ぶ（膝が内・ドスン着地）","HRVがUNBALANCED/寝不足なら4本に減らすor省略。3日連続の高強度は膝アキレス腱に注意"]}
 };
 
-/* ===== 週の構成 ===== */
-const DAILY=["deepsquat","couch","cossack"];
+/* ===== 週の構成：固定20分＋追加30分、準備と整理を含め最大60分 ===== */
+EX.dailyburpee={n:"固定：バーピー",t:"毎日の基本・曜日で負荷を配分",sr:"8回×3セットまで／休憩込み12分以内",ok:["月水土：RPE7〜8、フォームを保ち8回×3セットまで。セット間は約2分休む","火金：ジャンプを先に実施。バーピーはRPE6〜7で6回×2セットまで","木日：跳ばず片足ずつ出し戻す型を5回×1〜2セット、RPE3〜4。腕立ても省略可","残り時間を埋めるために回数を追加しない。終えたら次へ"],ng:["痛み・強い寝不足・体調不良がある日は省略する。毎日の固定は無理をする義務ではない"]};
+EX.dailysquat={n:"固定：スクワット",t:"股関節・脚の制御",sr:"2〜3×8-12回／休憩込み8分以内",ok:["月水土：3セット、今の可動域と難度で余力1〜2回。下ろしを制御して立つ","火金：2セット、ジャンプ後なので追い込まない。木日は支えありでゆっくり8回×1〜2セット","セット間60〜90秒。膝とつま先の向きを揃え、痛みのない範囲。時間を埋める追加は不要"],ng:["張りや引っ掛かりを押して深く沈む"]};
+EX.jumpquality={n:"垂直ジャンプ：高さと着地",t:"ジャンプ力・週2回、疲れる前に",sr:"3×3回／休憩90〜120秒",ok:["準備運動の直後、バーピーより先に実施。1回ごとに着地して静止する","高く素早く跳ぶ意図を保ち、静かに着地。セット間90〜120秒の回復を取る","高さや着地の安定が落ちたら終了。9回を超えて増やさない"],ng:["ふくらはぎ・アキレス腱・膝の痛みがある日に跳ぶ","時間短縮のため休憩を削る"]};
+const DAILY=["hamtowel","quadstretch"];
 const DUR=["calf","tibialis","balance","wrist"];
+const slot=(id,min,rx)=>({id,min,rx});
 const WEEK=[
-  {d:"月",cl:"d-acc",title:"筋トレ A ・ 押す/脚前/体幹 ＋HIIT仕上げ",note:"約50-60分。各セット余力1-2回まで。休憩40秒目安。最初に手首・肩ケア（押す種目が集中する日のため）。最後に腕立てなしバーピーのタバタ4分（HRV悪い日は減らす/省略）。＋股関節モビリティ",ex:["wrist","bulg","pike","pushup","dips","core_a","finisher"]},
-  {d:"火",cl:"d-warn",title:"HIIT ・ タバタ＋パワー",note:"最初に手首・肩ケア→パワー数本→本物のタバタ8本。全力で。＋モビリティ",ex:["wrist","power","burpee"]},
-  {d:"水",cl:"d-acc",title:"筋トレ B ・ 引く/尻もも裏/体幹 ＋HIIT仕上げ",note:"約45-55分。押す偏重を防ぐ引く最優先。休憩30秒目安（種目数が多いため2026-09-22に40→30秒へ短縮）。最後に腕立てなしバーピーのタバタ4分（HRV悪い日は減らす/省略）。＋肩/胸椎モビリティ",rest:30,ex:["tuberow","sldl","face","hamcurl","curl","core_b","finisher"]},
-  {d:"木",cl:"d-ok",title:"屋外 Zone2 ＋ 全身モビリティ",note:"会話できる速さ・GPS ON。柔軟は長めに。＋アキレス腱ケア。雨天/室内の日は下の「Zone2 室内代替」に差し替え（フォーム全集）",ex:["zone2","calf"]},
-  {d:"金",cl:"d-warn",title:"全力ラン ノルウェー式 4×4",note:"心肺の主役。アキレス腱の準備をしてから。雨天/室内の日は下の「バーピー・インターバル」に差し替え（フォーム全集）。土曜がハードな週は軽めに",ex:["calf","rope"]},
-  {d:"土",cl:"d-acc",title:"筋トレ C ・ 弱点/遊び",note:"A/Bの弱い方 or 動きの遊び（コサック・ATG・バランス・クロール）。神経系/バランス強化のためリーチ動作を追加（2026-08-17）",ex:["atg","cossack","balance","balancereach","sldl"]},
-  {d:"日",cl:"d-gray",title:"回復",note:"もも裏・股関節の回復と動きの練習。最初に楽な歩行か足踏み5分。左右とも同じ軽い量から、動かしにくい側を強く伸ばさない。違和感の出る動きは省略。台上げストレッチは仰向けの代わりに選べる（フォーム全集）。終わった後や翌朝に張りが増すなら量を減らす。",ex:["hamtowel","quadstretch","hipsupported","balancesupported"]}
+ {d:"月",cl:"d-acc",title:"押す・引く・体幹",note:"筋力の難度を維持。各セット余力1〜2回、休憩60〜90秒。追加30分。",slots:[slot("pushup",8,"3×6-10回"),slot("tuberow",8,"3×8-12回"),slot("pike",7,"2×6-10回"),slot("core_a",7,"2×5回/側・左右交互")]},
+ {d:"火",cl:"d-warn",title:"ジャンプ・片脚の制御",note:"ジャンプ8分を最初に実施し、追加30分に含める。固定20分の後に残り22分。",slots:[slot("jumpquality",8,"3×3回・休憩90〜120秒"),slot("bulg",9,"2×8回/脚・脚を替える前にも休憩可"),slot("hipsupported",6,"2×5回/脚・ゆっくり"),slot("balancesupported",7,"2×20秒/脚・安定優先")]},
+ {d:"水",cl:"d-acc",title:"背中・もも裏・体幹",note:"今のチューブと難度を維持。余力1〜2回、休憩60〜90秒。追加30分。",slots:[slot("tuberow",8,"3×8-12回"),slot("sldl",10,"2×8回/脚"),slot("hamcurl",6,"2×6-8回/脚・崩れるなら両脚"),slot("core_b",6,"2×30秒/側")]},
+ {d:"木",cl:"d-ok",title:"心肺の土台・股関節",note:"固定種目も軽い型。追加枠は会話できる有酸素運動と動きの練習。強い日の質を保つ日。",slots:[slot("zone2",20,"会話できる速歩・室内足踏み20分"),slot("hipsupported",5,"2×5回/脚"),slot("balancesupported",5,"2×20秒/脚")]},
+ {d:"金",cl:"d-warn",title:"ジャンプ・上半身・姿勢",note:"ジャンプ8分→固定20分→追加の残り22分。跳躍の高さと着地を優先。",slots:[slot("jumpquality",8,"3×3回・休憩90〜120秒"),slot("pushup",8,"3×6-10回"),slot("face",7,"3×12回"),slot("core_b",7,"2×30秒/側")]},
+ {d:"土",cl:"d-acc",title:"片脚・尻・全身の安定",note:"余力1〜2回、休憩60〜90秒。片脚の制御を優先、昨日の疲れが残ればセットを減らす。",slots:[slot("sldl",10,"2×8回/脚"),slot("tuberow",8,"3×8-12回"),slot("core_a",6,"2×5回/側"),slot("hipsupported",6,"2×5回/脚")]},
+ {d:"日",cl:"d-gray",title:"柔軟性・回復",note:"固定種目は軽い型。30分は上限で、早く終えてよい。強く伸ばさず、痛みや引っ掛かりのない範囲。",slots:[slot("zone2",15,"楽な歩行・足踏み15分"),slot("hipsupported",5,"2×5回/脚"),slot("balancesupported",5,"2×20秒/脚"),slot("hamtowel",5,"左右30秒×2・反動なし")]} 
 ];
+WEEK.forEach(w=>{w.ex=["dailyburpee","dailysquat",...w.slots.map(x=>x.id)];});
+function daySlots(di){
+ const extra=WEEK[di].slots.map(x=>({...x,group:"追加枠（合計30分以内）"}));
+ const base=[slot("dailyburpee",12,di===3||di===6?"跳ばない型5回×1〜2・RPE3〜4":di===1||di===4?"6回×2まで・RPE6〜7":"8回×3まで・RPE7〜8"),slot("dailysquat",8,di===3||di===6?"支えあり8回×1〜2":di===1||di===4?"8〜12回×2・追い込まない":"8〜12回×3・余力1〜2回")].map(x=>({...x,group:"毎日の固定枠（20分以内）"}));
+ return extra[0].id==="jumpquality"?[extra[0],...base,...extra.slice(1)]:[...base,...extra];
+}
 
 /* ===== 描画 ===== */
 /* 「4-5×6-12」→「4-5セット×6-12回」。秒/本/往復/左右など特殊表記はそのまま */
@@ -542,7 +552,7 @@ function fmtSR(sr){
   const m=sr.match(/^(\d+(?:-\d+)?)×(\d+(?:-\d+)?)(回|秒)?(\/.+)?$/);
   return m ? `${m[1]}セット×${m[2]}${m[3]||'回'}${m[4]||''}` : sr;
 }
-function exHTML(id){
+function exHTML(id, prescription){
   const e=EX[id]; if(!e) return "";
   let b="";
   if(EXIMG[id]){
@@ -559,7 +569,7 @@ function exHTML(id){
   const _ytCls = _customAnim ? 'ytlink primary' : 'ytlink';
   const _ytTxt = _customAnim ? '▶ 実際の動きを動画で見る（推奨）' : '▶ お手本動画を探す（YouTube）';
   b+=`<a class="${_ytCls}" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+' フォーム やり方')}" target="_blank" rel="noopener">${_ytTxt}</a>`;
-  return `<details class="ex" ontoggle="if(this.open)initAnims()"><summary><span><span class="exn">${e.n}</span><span class="ext">${e.t}</span></span><span class="exv">${fmtSR(e.sr)}</span></summary><div class="exbody">${b}</div></details>`;
+  return `<details class="ex" ontoggle="if(this.open)initAnims()"><summary><span><span class="exn">${e.n}</span><span class="ext">${e.t}</span></span><span class="exv">${fmtSR(typeof prescription==='string'?prescription:e.sr)}</span></summary><div class="exbody">${b}</div></details>`;
 }
 let selDay=new Date().getDay(); selDay=(selDay===0)?6:selDay-1;
 function renderWeek(){
@@ -570,8 +580,9 @@ function renderWeek(){
   document.getElementById("dayview").innerHTML=
     `<div class="dayhead">${w.d}曜：${w.title}</div><div class="daynote">${w.note}</div>`+
     `<button class="startbtn" onclick="startRunner(${selDay})">▶ この日のメニューを開始（ガイド）</button>`+
-    w.ex.map(exHTML).join("")+
-    (selDay===6 ? "" : `<div class="catlab">毎日の股関節モビリティ（10分）</div>`+DAILY.map(exHTML).join(""));
+    `<div class="daynote">準備5分＋固定20分＋追加30分＋整理5分＝最大60分。各枠は休憩・左右切替込みの上限。終われば早送り、回数を追加して時間を埋めない。強い寝不足や痛みの日は省略・変更。</div>`+
+    daySlots(selDay).map(x=>`<div class="catlab">${x.group}：${x.min}分以内／${x.rx}</div>`+exHTML(x.id,x.rx)).join("")+
+    `<div class="catlab">整理5分：もも裏・もも前を左右30秒ずつ＋自然呼吸。違和感が出る動きは省略</div>`+DAILY.map(exHTML).join("");
   initAnims();
 }
 function renderForms(){
@@ -943,7 +954,7 @@ function renderLog(){
   drawLogList();
 }
 function drawChecks(i){
-  const ids=[...WEEK[i].ex,...DAILY];
+  const ids=[...new Set([...WEEK[i].ex,...DAILY])];
   document.getElementById("lchecks").innerHTML=ids.map(id=>
     `<label class="chk"><input type="checkbox" data-id="${id}"><span>${EX[id]?EX[id].n:id}</span></label>`).join("");
 }
@@ -993,31 +1004,21 @@ function parseSets(sr){
   return {sets:1,reps:sr,isTime:false,hold:0};
 }
 function buildSteps(di){
-  const w=WEEK[di],steps=[],REST=w.rest||40,PRE_FINISHER_REST=15;
-  steps.push({t:'warmup'});
-  w.ex.forEach((id,ei)=>{
-    if(id==='finisher'){steps.push({t:'finisher'});return;}
-    const nextIsFinisher = w.ex[ei+1]==='finisher';
-    const e=EX[id],ps=parseSets(e.sr);
-    const sides = /\/(脚|側)/.test(e.sr) ? ['左','右'] : [''];
-    for(let s=1;s<=ps.sets;s++){
-      sides.forEach(side=>steps.push({t:ps.isTime?'hold':'work',id,set:s,of:ps.sets,side,reps:ps.reps,hold:ps.hold}));
-      if(s<ps.sets)steps.push({t:'rest',dur:REST});
-    }
-    steps.push({t:'rest',dur:nextIsFinisher?PRE_FINISHER_REST:REST});
-  });
-  if(di!==6){
-  /* クールダウン：種目ごとの実際の性質に合わせる（deepsquat=左右回数もの／couch=左右別保持／cossack=回数もの） */
-  steps.push({t:'work',id:'deepsquat',set:1,of:2,side:'左',reps:'5-8回',cool:true});
-  steps.push({t:'work',id:'deepsquat',set:1,of:2,side:'右',reps:'5-8回',cool:true});
-  steps.push({t:'work',id:'deepsquat',set:2,of:2,side:'左',reps:'5-8回',cool:true});
-  steps.push({t:'work',id:'deepsquat',set:2,of:2,side:'右',reps:'5-8回',cool:true});
-  steps.push({t:'hold',id:'couch',set:1,of:1,side:'左',reps:'キープ',hold:45,cool:true});
-  steps.push({t:'hold',id:'couch',set:1,of:1,side:'右',reps:'キープ',hold:45,cool:true});
-  steps.push({t:'work',id:'cossack',set:1,of:1,side:'',reps:'10往復',cool:true});
-  }
-  steps.push({t:'done'});
-  return steps;
+ return [{t:'block',label:'準備運動',dur:300,rx:'歩行・足踏みと無理のない肩・股関節の動き。手首・足首も準備。'},
+ ...daySlots(di).map(x=>({t:'block',id:x.id,label:x.group,dur:x.min*60,rx:x.rx+'。指定回数と休憩をこの枠内で。残り時間で無理に次セットを始めない。'})),
+ {t:'block',label:'整理運動',dur:300,rx:'もも裏（仰向けタオル）・もも前を左右30秒ずつ。残りは楽に歩いて呼吸を整える。痛みや引っ掛かりは避ける。'}, {t:'done'}];
+}
+function rnStartBlock(){
+ if(!RN||RN.tick)return;
+ const state=RN,st=state.steps[state.i];
+ state.deadline=Date.now()+st.dur*1000;
+ const btn=document.getElementById('rnBlockStart');if(btn)btn.disabled=true;
+ state.tick=setInterval(()=>{
+   if(RN!==state)return;
+   const remaining=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));
+   const el=document.getElementById('rnBlockTime');if(el)el.textContent=fmt(remaining);
+   if(remaining<=0){beep(1046,.3);rnAdvance();}
+ },250);
 }
 function startRunner(di){
   RN={di,steps:buildSteps(di),i:0,tick:null};
@@ -1027,7 +1028,7 @@ function startRunner(di){
   renderStep();
 }
 function exitRunner(){ if(RN&&RN.tick)clearInterval(RN.tick); RN=null; releaseAwake(); const ov=document.getElementById('runner'); if(ov)ov.style.display='none'; }
-function rnAdvance(){ if(RN.tick){clearInterval(RN.tick);RN.tick=null;} RN.i++; renderStep(); }
+function rnAdvance(){ if(RN.tick){clearInterval(RN.tick);RN.tick=null;} RN.i++; renderStep(); if(RN.steps[RN.i].t==='block')rnStartBlock(); }
 function rnFig(id){ if(EXIMG[id])return `<div class="photofig rn-fig"><img class="ph ph-s" src="${EXIMG[id].s}"><img class="ph ph-e" src="${EXIMG[id].e}"></div>`; if(POSES[id])return `<svg class="animfig rn-fig" data-anim="${id}" viewBox="0 0 210 160"></svg>`; return ''; }
 function nextName(){ const nx=RN.steps[RN.i+1]; if(!nx)return ''; if(nx.t==='work'||nx.t==='hold')return EX[nx.id].n+(nx.side?` ${nx.side}側`:'')+(nx.set&&nx.of>1?` セット${nx.set}`:''); if(nx.t==='finisher')return 'HIIT仕上げ'; if(nx.t==='done')return '完了'; if(nx.t==='rest')return '休憩'; return ''; }
 function rnFeel(e){
@@ -1041,7 +1042,11 @@ function rnCue(e){
 function renderStep(){
   const ov=document.getElementById('runner'), st=RN.steps[RN.i], total=RN.steps.length;
   const pct=Math.round(RN.i/(total-1)*100); let mid='', btns='';
-  if(st.t==='warmup'){
+  if(st.t==='block'){
+    const e=st.id?EX[st.id]:null;
+    mid=`<div class="rn-set">${st.label}・休憩込み</div><div class="rn-ex">${e?e.n:st.label}</div><div class="rn-big" id="rnBlockTime">${fmt(st.dur)}</div><div class="rn-cue">${st.rx}</div>${e?`<div class="rn-cue">${st.id==='dailyburpee'?'セット間は約2分。フォームが崩れたら終了。':st.id==='dailysquat'?'セット間60〜90秒、痛みのない範囲。':rnCue(e)}</div>`:''}<div class="rn-next">終了で次の枠が自動開始。移動・休憩込みです。早めに次へ進めます。画面切替中も時間を数えます。</div>`;
+    btns=`<button class="rn-btn pri" id="rnBlockStart" onclick="rnStartBlock()">この枠を開始</button><button class="rn-btn" onclick="rnAdvance()">終了・次へ</button>`;
+  } else if(st.t==='warmup'){
     mid=`<div class="rn-ex">ウォームアップ</div><div class="rn-cue">${RN.di===6?"5分ほど楽に歩くか、その場で足踏み。体が温まったら、無理のない範囲でストレッチへ。":"5分。腕・肩・股関節を回す＋軽く縄跳び/その場ジャンプで温める。※静的ストレッチはまだしない。"}</div>`;
     btns=`<button class="rn-btn pri" onclick="rnAdvance()">できたら次へ</button>`;
   } else if(st.t==='work'){
