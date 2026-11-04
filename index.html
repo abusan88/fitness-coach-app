@@ -551,11 +551,12 @@ const NIGHT=[slot("nightprep",2,"足踏みと小さい股関節運動"),slot("ha
 WEEK.forEach(w=>{w.ex=["dailysquat",...w.slots.map(x=>x.id),"dailyburpee"];});
 function sessionName(i){return i===7?'夜':WEEK[i].d;}
 function daySlots(di){
- if(di===7)return NIGHT.map(x=>({...x,group:'夜の柔軟性（20分以内）'}));
- const extra=WEEK[di].slots.map(x=>({...x,group:'追加枠（30分以内）'}));
+ if(di===7)return NIGHT.map(x=>({...x,rx:rxText(x.id,di,x.rx),group:'夜の柔軟性（20分以内）'}));
+ const extra=WEEK[di].slots.map(x=>({...x,rx:rxText(x.id,di,x.rx),group:'追加枠（30分以内）'}));
  const easy=di===3||di===6;
  const squat={...slot('dailysquat',8,easy?'支えあり8回×1〜2・RPE3〜4、休憩60〜90秒':di===5?'8〜12回×3まで・余力1〜2回、休憩2〜3分':'8〜12回×2・余力3回、休憩2〜3分'),group:'固定枠（合計20分以内）'};
  const burpee={...slot('dailyburpee',12,easy?'跳ばない型5回×1〜2・RPE3〜4、休憩約2分':di===5?'8回×3まで・RPE7〜8、休憩約2分。疲労が残れば跳ばない型':'6回×2まで・RPE6〜7、休憩約2分'),group:'固定枠（合計20分以内）'};
+ squat.rx=rxText(squat.id,di,squat.rx);burpee.rx=rxText(burpee.id,di,burpee.rx);
  return extra[0].id==='jumpquality'?[extra[0],squat,...extra.slice(1),burpee]:[squat,...extra,burpee];
 }
 
@@ -593,11 +594,11 @@ function renderWeek(){
   document.getElementById("dayview").innerHTML=
     `<div class="dayhead">${w.d}曜：${w.title}</div><div class="daynote">${w.note}</div>`+
     `<button class="startbtn" onclick="startRunner(${selDay})">▶ この日のメニューを開始（ガイド）</button>`+
-    `<div class="daynote">準備8分＋固定20分＋追加最大30分＋整理2分＝60分以内。各枠は休憩・左右切替込みの上限。終われば早送り、回数を追加して時間を埋めない。強い寝不足や痛みの日は省略・変更。</div>`+
+    `<div class="daynote">準備8分＋固定20分＋追加最大30分＋整理2分＝60分以内。開始すると準備タイマーが動きます。回数運動はセット完了ボタン→休憩カウント→次セット。種目の上限には移動・休憩を含みます。休憩延長で入り切らないセットは省略し、急いで回数を消化しない。強い寝不足や痛みの日は省略・変更。</div>`+
     daySlots(selDay).map(x=>`<div class="catlab">${x.group}：${x.min}分以内／${x.rx}</div>`+exHTML(x.id,x.rx)).join("")+
     `<div class="catlab">整理2分：楽な歩行で呼吸を整える。柔軟性は夜へ</div>`+
     `<div class="dayhead">夜：柔軟性と動きの制御・20分以内</div><div class="daynote">お風呂上がりなどに。軽い伸びの範囲で反動なし。痛み・しびれ・引っ掛かりがあれば省略。左右とも同じ量で角度を調整。体が冷えている日は入浴後など、温まってから開始。翌朝に悪化したら次回は量を半分に。枠の余りは休憩し、伸ばし続けない。</div><button class="startbtn" onclick="startRunner(7)">▶ 夜の20分メニューを開始</button>`+
-    NIGHT.map(x=>`<div class="catlab">${x.min}分以内：${x.rx}</div>`+exHTML(x.id,x.rx)).join("");
+    daySlots(7).map(x=>`<div class="catlab">${x.min}分以内：${x.rx}</div>`+exHTML(x.id,x.rx)).join("");
   initAnims();
 }
 function renderForms(){
@@ -1012,97 +1013,106 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
 });
 
 /* ===== ガイド付きワークアウト・ランナー（開始→種目→完了→休憩→次…） ===== */
-let RN=null;
-function parseSets(sr){
-  const m=sr.match(/(\d+)(?:-\d+)?(?:セット)?×(\d+(?:-\d+)?)(回|秒)?/);
-  if(m){const sets=parseInt(m[1]);const isTime=m[3]==='秒';return {sets,reps:m[2]+(m[3]||'回'),isTime,hold:isTime?parseInt(m[2]):0};}
-  return {sets:1,reps:sr,isTime:false,hold:0};
+/* セット処方は表示とガイドで共用する。回数運動は本人の完了操作で休憩に進む。 */
+function prescription(id,di){
+ const easy=di===3||di===6,night=di===7;
+ const configs={
+ pushup:[3,'6〜10回',120,0,75,'下ろし3秒。上限でもあと3回以上できるなら、次セットは安定した台で足を少し高く。あと2回できる難度。'],
+ tuberow:[3,'8〜12回',120,0,75,'最後まで引いて1秒止め、戻し2秒。上限で余裕ならチューブを一段強く。あと2回の余力。固定部を確認。'],
+ pike:[3,'6〜10回',120,0,55,'下ろし3秒。余裕なら足を手に少し近づけ肩への荷重を増やす。あと2回の余力。'],
+ bulg:[3,'8回',120,1,40,'左右切替30秒。下ろし3秒・下で1秒。支えを使い痛み・音の出ない範囲。あと2〜3回の余力。'],
+ sldl:[2,'8〜10回',120,1,60,'下ろし3秒・骨盤を正面。余裕なら安全に固定したチューブで抵抗を少し増やす。あと2回の余力。'],
+ hamcurl:[2,'8〜12回',120,0,75,'両脚で伸ばし3秒。腰を反らさず、あと2回の余力。張りが増すなら中止。'],
+ face:[3,'12〜15回',60,0,50,'引いて1秒止め、戻し2秒。反動なし。上限でも余裕なら抵抗を一段だけ上げる。'],
+ core_b:[2,'30秒',60,1,30,'肩・骨盤を一直線。余裕なら膝つきから脚を伸ばす形へ。崩れる前に終了。'],
+ deadbug:[2,'左右6回ずつ',60,0,75,'片側ずつ3秒で伸ばす。腰が浮かなければ脚を少し遠くへ。'],
+ jumpquality:[3,'3回',150,0,30,'1回ごとに姿勢を整え、高く跳んで静かに着地。高さや着地が崩れたら終了。疲労感を目標にしない。'],
+ dailysquat:[easy?2:di===5?3:2,easy?'8回':'10〜12回',easy?90:120,0,75,easy?'支えあり・楽な範囲。':'下ろし3秒・下で1秒。痛み・音のない範囲。火金は余力3回、他は2〜3回。'],
+ dailyburpee:[easy?2:di===5?3:2,easy?'5回':di===5?'8回':'6回',120,0,60,easy?'跳ばない型。RPE3〜4。':'フォームを保つ。通常RPE6〜7、土曜も最大8。追加しない。'],
+ hipsupported:[2,'5回',night?10:30,1,15,'壁に手を添え、膝を低く上げ下げするだけ。後ろから前へ回さない。音や違和感が出れば省略。'],
+ balancesupported:[2,'20秒',night?10:30,1,20,'開眼・平らな床で指先を添える。左右切替10秒。'],
+ hamtowel:[2,'30秒',15,1,30,'軽い伸びで保持。ももの裏にタオルを回し、膝裏を引かない。'],
+ nightlunge:[2,'30秒',15,1,30,'支え付きの浅いランジ。腰を反らず、音・違和感のない位置。'],
+ nightwide:[2,'5回',15,1,20,'支え付きで浅く左右に体重移動。1回約4秒。深く押し込まない。'],
+ nightthoracic:[2,'5回',15,1,30,'横向きで胸をゆっくり開く。1回約6秒。骨盤は安定。']
+ };
+ const c=configs[id];return c?{sets:c[0],reps:c[1],rest:c[2],sides:!!c[3],work:c[4],cue:c[5],hold:['core_b','balancesupported','hamtowel','nightlunge'].includes(id),switchSec:id==='bulg'||id==='sldl'?30:10}:null;
 }
+function rxText(id,di,fallback){const p=prescription(id,di);return p?`${p.reps}×${p.sets}セット${p.sides?'／左右それぞれ':''}・休憩${p.rest}秒${p.sides?'、左右切替'+p.switchSec+'秒':''}。${p.cue}`:fallback;}
 function buildSteps(di){
- const blocks=daySlots(di).map(x=>({t:'block',id:x.id,label:x.group,dur:x.min*60,rx:x.rx+'。回数が終われば次へ。余りを追加反復で埋めない。'}));
- return di===7?[...blocks,{t:'done'}]:[{t:'block',label:'準備運動',dur:480,rx:'歩行・足踏み→足首・股関節・肩・手首を動かす。ジャンプ日は小さい跳躍から準備。'},...blocks,{t:'block',label:'整理運動',dur:120,rx:'楽な歩行と自然呼吸。'}, {t:'done'}];
-}
-function rnStartBlock(){
- if(!RN||RN.tick||RN.steps[RN.i].t!=='block')return;
- const state=RN,st=state.steps[state.i],now=Date.now();
- if(!state.sessionDeadline)state.sessionDeadline=now+(state.di===7?1200:3600)*1000;
- state.deadline=Math.min(now+st.dur*1000,state.sessionDeadline);
- const btn=document.getElementById('rnBlockStart');if(btn)btn.disabled=true;
- state.tick=setInterval(()=>{
-   if(RN!==state)return;
-   const remaining=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));
-   const el=document.getElementById('rnBlockTime');if(el)el.textContent=fmt(remaining);
-   if(Date.now()>=state.sessionDeadline){clearInterval(state.tick);state.tick=null;state.timedOut=true;state.i=state.steps.length-1;renderStep();return;}
-   if(remaining<=0){beep(1046,.3);rnAdvance();}
- },250);
-}
-function startRunner(di){
-  if(RN)exitRunner();
-  RN={di,steps:buildSteps(di),i:0,tick:null};
-  let ov=document.getElementById('runner');
-  if(!ov){ov=document.createElement('div');ov.id='runner';ov.className='runner';document.body.appendChild(ov);}
-  ov.style.display='flex'; try{beep(880,0.15);}catch(e){} keepAwake();
-  renderStep();
-}
-function exitRunner(){ if(RN&&RN.tick)clearInterval(RN.tick); RN=null; releaseAwake(); const ov=document.getElementById('runner'); if(ov)ov.style.display='none'; }
-function rnAdvance(){ if(RN.tick){clearInterval(RN.tick);RN.tick=null;} RN.i++; renderStep(); if(RN.steps[RN.i].t==='block')rnStartBlock(); }
-function rnFig(id){ if(EXIMG[id])return `<div class="photofig rn-fig"><img class="ph ph-s" src="${EXIMG[id].s}"><img class="ph ph-e" src="${EXIMG[id].e}"></div>`; if(POSES[id])return `<svg class="animfig rn-fig" data-anim="${id}" viewBox="0 0 210 160"></svg>`; return ''; }
-function nextName(){ const nx=RN.steps[RN.i+1]; if(!nx)return ''; if(nx.t==='work'||nx.t==='hold')return EX[nx.id].n+(nx.side?` ${nx.side}側`:'')+(nx.set&&nx.of>1?` セット${nx.set}`:''); if(nx.t==='finisher')return 'HIIT仕上げ'; if(nx.t==='done')return '完了'; if(nx.t==='rest')return '休憩'; return ''; }
-function rnFeel(e){
-  if(!e.feel&&!e.breath) return '';
-  return `<div class="rn-feel">${e.feel?`🎯 ${e.feel}`:''}${e.feel&&e.breath?' ・ ':''}${e.breath?`呼吸：${e.breath}`:''}</div>`;
-}
-function rnCue(e){
-  // セットアップ情報（使うチューブ等）は実行中のcueとしては不適切なのでスキップ
-  return (e.ok||[]).find(c=>!c.startsWith('使うチューブ')&&!c.startsWith('【'))||'';
-}
-function renderStep(){
-  const ov=document.getElementById('runner'), st=RN.steps[RN.i], total=RN.steps.length;
-  const pct=Math.round(RN.i/(total-1)*100); let mid='', btns='';
-  if(st.t==='block'){
-    const e=st.id?EX[st.id]:null;
-    mid=`<div class="rn-set">${st.label}・休憩込み</div><div class="rn-ex">${e?e.n:st.label}</div><div class="rn-big" id="rnBlockTime">${fmt(st.dur)}</div><div class="rn-cue">${st.rx}</div>${e?`<div class="rn-cue">${st.id==='dailyburpee'?'セット間は約2分。フォームが崩れたら終了。':st.id==='dailysquat'?'画面の指定休憩を確保し、痛みのない範囲。':rnCue(e)}</div>`:''}<div class="rn-next">終了で次の枠が自動開始。移動・休憩込みです。早めに次へ進めます。画面切替中も時間を数えます。</div>`;
-    btns=`<button class="rn-btn pri" id="rnBlockStart" onclick="rnStartBlock()">この枠を開始</button><button class="rn-btn" onclick="rnAdvance()">終了・次へ</button>`;
-  } else if(st.t==='warmup'){
-    mid=`<div class="rn-ex">ウォームアップ</div><div class="rn-cue">${RN.di===6?"5分ほど楽に歩くか、その場で足踏み。体が温まったら、無理のない範囲でストレッチへ。":"5分。腕・肩・股関節を回す＋軽く縄跳び/その場ジャンプで温める。※静的ストレッチはまだしない。"}</div>`;
-    btns=`<button class="rn-btn pri" onclick="rnAdvance()">できたら次へ</button>`;
-  } else if(st.t==='work'){
-    const e=EX[st.id];
-    const coolPrefix=st.cool?'クールダウン・':'';
-    const setLabel=st.side?`${coolPrefix}${st.side}側${st.of>1?` ・ セット${st.set}/${st.of}`:''}`:(coolPrefix||(st.of>1?`セット ${st.set} / ${st.of}`:''));
-    mid=`<div class="rn-set">${setLabel}</div><div class="rn-ex">${e.n}</div>${rnFig(st.id)}<div class="rn-big">${st.reps}</div>${rnFeel(e)}<div class="rn-cue">${rnCue(e)}</div>`;
-    btns=`<button class="rn-btn pri" onclick="rnAdvance()">完了 ✓</button>`;
-  } else if(st.t==='hold'){
-    const e=EX[st.id];
-    const setLabel=st.cool?(st.side?`クールダウン・${st.side}側`:'クールダウン'):(st.side?`${st.side}側${st.of>1?` ・ セット${st.set}/${st.of}`:''}`:(st.of>1?`セット ${st.set} / ${st.of}`:''));
-    mid=`<div class="rn-set">${setLabel}</div><div class="rn-ex">${e.n}</div>${rnFig(st.id)}<div class="rn-big" id="rnHold">${st.hold||30}秒</div>${rnFeel(e)}<div class="rn-cue">${rnCue(e)}</div>`;
-    btns=`<button class="rn-btn pri" id="rnHoldBtn" onclick="rnStartHold(${st.hold||30})">スタート</button><button class="rn-btn" onclick="rnAdvance()">スキップ</button>`;
-  } else if(st.t==='rest'){
-    mid=`<div class="rn-ex rn-rest">休憩</div><div class="rn-big rn-rest" id="rnRest">${st.dur}</div><div class="rn-next">次：${nextName()}</div>`;
-    btns=`<button class="rn-btn" onclick="rnRestAdj(15)">+15秒</button><button class="rn-btn pri" onclick="rnAdvance()">スキップ</button>`;
-    setTimeout(()=>rnStartRest(st.dur),0);
-  } else if(st.t==='finisher'){
-    mid=`<div class="rn-ex">HIIT仕上げ：腕立てなしバーピー</div><div class="rn-cue">タバタ＝20秒全力／10秒休み ×8（4分）。着地はやわらかく、8本出し切る。</div><div class="rn-big" id="rnFin">準備</div>`;
-    btns=`<button class="rn-btn pri" id="rnFinBtn" onclick="rnStartFinisher()">開始</button><button class="rn-btn" onclick="rnAdvance()">スキップ</button>`;
-  } else if(st.t==='done'){
-    mid=`<div class="rn-ex">お疲れさま！💪</div><div class="rn-cue">${RN.timedOut?'時間枠が終了しました。未実施の種目はチェックせず、できた分だけ記録。':'ガイド終了。実施した種目だけチェックして記録してください。'}</div>`;
-    btns=`<button class="rn-btn pri" onclick="rnGoLog()">記録する</button><button class="rn-btn" onclick="exitRunner()">閉じる</button>`;
+ const steps=[];
+ const timed=(label,dur,key)=>steps.push({t:'timed',label,dur,key,cap:dur});
+ if(di!==7)timed('準備運動：足踏み→足首・肩・手首。股関節は音のない小さい動き。',480,'prep');
+ daySlots(di).forEach((x,index)=>{
+  const p=prescription(x.id,di),base={id:x.id,key:'ex'+index,cap:x.min*60,label:EX[x.id].n,group:x.group};
+  if(!p){steps.push({...base,t:'timed',dur:x.min*60,cue:x.rx});return;}
+  steps.push({...base,t:'rest',dur:di===7?5:15,label:'種目の準備・移動',cue:p.cue});
+  for(let set=1;set<=p.sets;set++){
+   const sides=p.sides?['左','右']:[''];
+   sides.forEach((side,i)=>{
+    steps.push({...base,t:p.hold?'hold':'work',dur:p.work,reps:p.reps,set,of:p.sets,side,cue:p.cue});
+    if(i===0&&p.sides)steps.push({...base,t:'rest',dur:p.switchSec,label:'左右の切替'});
+   });
+   if(set<p.sets)steps.push({...base,t:'rest',dur:p.rest,label:'セット間の休憩'});
   }
-  ov.innerHTML=`<div class="rn-top"><button class="rn-x" onclick="exitRunner()" aria-label="終了">✕</button><div class="rn-bar"><i style="width:${pct}%"></i></div><div class="rn-prog">${RN.i+1}/${total}</div></div><div class="rn-main">${mid}</div><div class="rn-btns">${btns}</div>`;
-  if(st.t==='work'||st.t==='hold'){ initAnims(); const rsvg=ov.querySelector('svg.animfig'); if(rsvg) renderAnim(rsvg, rsvg.dataset.anim, 0.6); }
+ });
+ if(di!==7)timed('整理運動：楽な歩行・自然呼吸',120,'cool');
+ steps.push({t:'done'});return steps;
 }
-function rnStartRest(sec){ if(RN.tick)clearInterval(RN.tick); RN.rest=sec; const el=document.getElementById('rnRest'); RN.tick=setInterval(()=>{ RN.rest--; if(el)el.textContent=RN.rest; cue(RN.rest); if(RN.rest<=0){clearInterval(RN.tick);RN.tick=null;beep(1046,0.3);rnAdvance();} },1000); }
-function rnRestAdj(d){ if(RN.rest!=null){RN.rest+=d; const el=document.getElementById('rnRest'); if(el)el.textContent=RN.rest;} }
-function rnStartHold(sec){ if(RN.tick)clearInterval(RN.tick); let t=sec; const el=document.getElementById('rnHold'),b=document.getElementById('rnHoldBtn'); if(b)b.textContent='キープ中…'; RN.tick=setInterval(()=>{ t--; if(el)el.textContent=t+'秒'; cue(t); if(t<=0){clearInterval(RN.tick);RN.tick=null;beep(1046,0.3);rnAdvance();} },1000); }
-function rnStartFinisher(){ if(RN.tick)clearInterval(RN.tick);
-  const b=document.getElementById('rnFinBtn'); if(b)b.textContent='実施中…';
-  const seqF=[{p:'準備',t:5,w:false}];
-  for(let i=1;i<=8;i++){ seqF.push({p:`全力 ${i}/8`,t:20,w:true}); if(i<8)seqF.push({p:'休み',t:10,w:false}); }
-  let si=0,tt=seqF[0].t; beep(1046,0.25);
-  const paint=()=>{ const el=document.getElementById('rnFin'); if(el)el.innerHTML=`<span style="font-size:20px" class="${seqF[si].w?'':'rn-rest'}">${seqF[si].p}</span><br>${tt}`; };
-  paint();
-  RN.tick=setInterval(()=>{ tt--; cue(tt); if(tt<0){ si++; if(si>=seqF.length){ clearInterval(RN.tick);RN.tick=null;beep(1046,0.5);rnAdvance();return;} tt=seqF[si].t; beep(seqF[si].w?1046:520,0.3);} paint(); },1000); }
-function rnGoLog(){ const di=RN.di; exitRunner(); document.querySelector('#tabs button[data-tab="log"]').click(); const sel=document.getElementById('lsession'); if(sel){sel.value=di; sel.dispatchEvent(new Event('change'));} }
+let RN=null;
+function startRunner(di){
+ if(RN)exitRunner();
+ RN={di,steps:buildSteps(di),i:0,tick:null,sessionDeadline:Date.now()+(di===7?1200:3600)*1000};
+ let ov=document.getElementById('runner');if(!ov){ov=document.createElement('div');ov.id='runner';ov.className='runner';document.body.appendChild(ov);}
+ ov.style.display='flex';keepAwake();rnEnter();
+}
+function exitRunner(){if(RN&&RN.tick)clearInterval(RN.tick);RN=null;releaseAwake();const ov=document.getElementById('runner');if(ov)ov.style.display='none';}
+function rnEnter(){
+ if(!RN)return;const st=RN.steps[RN.i],now=Date.now();
+ if(RN.tick)clearInterval(RN.tick);RN.tick=null;
+ if(st.t==='done'){renderStep();return;}
+ if(RN.key!==st.key){RN.key=st.key;RN.exerciseDeadline=Math.min(now+st.cap*1000,RN.sessionDeadline);}
+ RN.deadline=now+st.dur*1000;
+ // 保持は姿勢を整えてから開始。待機中も全体時間は数える。
+ RN.holding=false;
+ renderStep();const state=RN;state.tick=setInterval(()=>{if(RN===state)rnTick();},250);rnTick();
+}
+function rnTick(){
+ if(!RN)return;const now=Date.now(),st=RN.steps[RN.i];
+ if(now>=RN.sessionDeadline){RN.timedOut=true;RN.i=RN.steps.length-1;rnEnter();return;}
+ if(now>=RN.exerciseDeadline){RN.notice='種目の時間上限です。動作を安全に止め、未実施分は省略。';rnSkipExercise();return;}
+ const el=document.getElementById('rnClock'),total=document.getElementById('rnTotal');
+ if(total)total.textContent='全体の残り '+fmt(Math.max(0,Math.ceil((RN.sessionDeadline-now)/1000)));
+ if(st.t==='work'){if(el)el.textContent='この種目の残り '+fmt(Math.ceil((RN.exerciseDeadline-now)/1000));return;}
+ if(st.t==='hold'&&!RN.holding)return;
+ const left=Math.max(0,Math.ceil((RN.deadline-now)/1000));if(el)el.textContent=fmt(left);
+ if(left===0)rnAdvance();
+}
+function rnAdvance(){if(!RN)return;RN.i=Math.min(RN.i+1,RN.steps.length-1);rnEnter();}
+function rnSkipExercise(){if(!RN)return;const key=RN.steps[RN.i].key;while(RN.i<RN.steps.length-1&&RN.steps[RN.i].key===key)RN.i++;rnEnter();}
+function rnStartHold(){if(!RN||RN.holding)return;RN.holding=true;RN.deadline=Date.now()+RN.steps[RN.i].dur*1000;const b=document.getElementById('rnHoldBtn');if(b){b.disabled=true;b.textContent='保持中';}rnTick();}
+function rnRestAdj(d){if(RN&&RN.steps[RN.i].t==='rest'){RN.deadline=Math.min(RN.deadline+d*1000,RN.exerciseDeadline);rnTick();}}
+function renderStep(){
+ const st=RN.steps[RN.i],ov=document.getElementById('runner');let body='',buttons='';
+ const label=st.id?EX[st.id].n:st.label;
+ const next=RN.steps[RN.i+1];const nextLabel=next?(next.t==='done'?'完了':next.t==='rest'?next.label:(next.id?EX[next.id].n:next.label)+(next.side?'・'+next.side:'')):'';
+ if(st.t==='done'){
+ body=`<div class="rn-ex">ガイド終了</div><div class="rn-cue">${RN.timedOut?'全体の時間上限です。':''}実施した種目だけ記録してください。</div>`;
+ buttons='<button class="rn-btn pri" onclick="rnGoLog()">記録へ</button><button class="rn-btn" onclick="exitRunner()">閉じる</button>';
+ }else{
+ const set=st.set?`セット ${st.set}/${st.of}${st.side?'・'+st.side+'側':''}`:'';
+ body=`<div class="rn-set">${set||st.label}</div><div class="rn-ex">${st.t==='rest'?st.label:label}</div>`;
+ if(st.t==='work'||st.t==='hold')body+=`<div class="rn-big">${st.reps}</div>`;
+ body+=`<div class="${st.t==='work'?'rn-next':'rn-big'}" id="rnClock">${st.t==='work'?'回数を終えたら「セット完了」':fmt(st.dur)}</div><div class="rn-cue">${st.cue||''}</div><div class="rn-next">次：${nextLabel}</div><div class="rn-next" id="rnTotal"></div>`;
+ if(RN.notice){body+=`<div class="rn-cue">${RN.notice}</div>`;RN.notice='';}
+ if(st.t==='work')buttons='<button class="rn-btn pri" onclick="rnAdvance()">セット完了 → 休憩・次へ</button>';
+ else if(st.t==='hold')buttons='<button id="rnHoldBtn" class="rn-btn pri" onclick="rnStartHold()">姿勢を整えて開始</button><button class="rn-btn" onclick="rnAdvance()">このセットを終了</button>';
+ else buttons=`<button class="rn-btn pri" onclick="rnAdvance()">${st.t==='rest'?'休憩を終えて次へ':'終了して次へ'}</button>${st.t==='rest'?'<button class="rn-btn" onclick="rnRestAdj(30)">休憩＋30秒</button>':''}`;
+ buttons+='<button class="rn-btn" onclick="rnSkipExercise()">この種目を省略</button>';
+ }
+ ov.innerHTML=`<div class="rn-top"><button class="rn-x" onclick="exitRunner()" aria-label="終了">✕</button><div class="rn-bar"><i style="width:${Math.round(RN.i/(RN.steps.length-1)*100)}%"></i></div><div class="rn-prog">${RN.i+1}/${RN.steps.length}</div></div><div class="rn-main">${body}</div><div class="rn-btns">${buttons}</div>`;
+}
+function rnGoLog(){const di=RN.di;exitRunner();document.querySelector('#tabs button[data-tab="log"]').click();const sel=document.getElementById('lsession');if(sel){sel.value=di;sel.dispatchEvent(new Event('change'));}}
 
 /* ===== 進捗 タブ（積み重ね・Garmin指標の可視化） ===== */
 function isoDaysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
