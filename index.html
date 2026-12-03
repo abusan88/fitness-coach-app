@@ -168,17 +168,18 @@
   </header>
 
   <nav id="tabs">
-    <button data-tab="week" class="on">週メニュー</button>
+    <button data-tab="progress" class="on">ホーム</button>
+    <button data-tab="week">筋トレ</button>
     <button data-tab="forms">フォーム全集</button>
     <button data-tab="timer">タイマー</button>
-    <button data-tab="log">ログ</button>
-    <button data-tab="progress">進捗</button>
+    <button data-tab="log">記録</button>
+    
     <button data-tab="monthly">月1チェック</button>
     <button data-tab="skin">スキンケア</button>
     <button data-tab="feet">足づくり</button>
   </nav>
 
-  <section id="week" class="on">
+  <section id="week">
     <div class="week" id="weekgrid"></div>
     <div id="dayview"></div>
     <div class="note">休憩は主要筋力・ジャンプ2〜3分、補助60〜90秒が基本。時間不足なら補助セットを減らす。休憩を削って詰め込まない。</div>
@@ -203,6 +204,15 @@
   </section>
 
   <section id="log">
+<div class="dayhead">今日の筋トレを記録</div>    <div class="field"><label>今日のセッション</label>
+      <select id="lsession"></select></div>
+    <p id="checkCount" aria-live="polite"></p><div id="lchecks"></div>
+    <div class="field"><label>体感のきつさ RPE（1ラク〜10限界）：<span class="rpeout" id="lrpeout">7</span></label>
+      <input type="range" id="lrpe" min="1" max="10" value="7" step="1"></div>
+    <div class="field"><label>メモ（痛み・翌朝の状態・気づき）</label>
+      <textarea id="lnotes" placeholder="例：手首軽い張り／朝の安静時心拍+1／しゃがみが深くなった"></textarea></div>
+    <div class="btnrow"><button class="b pri" id="lsave">今日の記録を保存</button></div>
+
     <details class="ex" style="margin-bottom:14px;">
       <summary><span><span class="exn">PC同期設定</span><span class="ext" id="syncStatus">未確認</span></span></summary>
       <div class="exbody">
@@ -241,19 +251,11 @@
         <div class="note">鶏肉・魚・豆腐・卵など「主菜のタンパク質量」を先に決めてから、他を埋める順番が管理しやすい。夜の鶏肉は量で微調整できる主レバー。</div>
       </div>
     </details>
-    <div class="field"><label>今日のセッション</label>
-      <select id="lsession"></select></div>
-    <div id="lchecks"></div>
-    <div class="field"><label>体感のきつさ RPE（1ラク〜10限界）：<span class="rpeout" id="lrpeout">7</span></label>
-      <input type="range" id="lrpe" min="1" max="10" value="7" step="1"></div>
-    <div class="field"><label>メモ（痛み・翌朝の状態・気づき）</label>
-      <textarea id="lnotes" placeholder="例：手首軽い張り／朝の安静時心拍+1／しゃがみが深くなった"></textarea></div>
-    <div class="btnrow"><button class="b pri" id="lsave">今日の記録を保存</button></div>
     <div class="catlab">最近の記録</div>
     <div id="loglist"></div>
   </section>
 
-  <section id="progress"></section>
+  <section id="progress" class="on">最近の調子を読み込み中…</section>
   <section id="monthly"></section>
   <section id="skin"></section>
   <section id="feet"></section>
@@ -735,6 +737,12 @@ async function toggleProteinDate(ds){
   renderProteinWidget();
   if(getToken()) await gistPushProtein(obj);
 }
+async function addProteinServing(){
+  const obj=loadProtein(), ds=todayStr();
+  obj[ds]=Number(obj[ds]||0)+1;
+  saveProteinLocal(obj); renderProteinWidget();
+  if(getToken()) await gistPushProtein(obj);
+}
 async function toggleProteinToday(){ await toggleProteinDate(todayStr()); }
 async function syncProteinOnLoad(){
   const remote=await gistPullProtein();
@@ -764,7 +772,7 @@ function renderProteinWidget(){
   const today=todayStr();
   const done=!!obj[today];
   el.innerHTML=`<div class="field"><label>今日のプロテイン</label>
-    <button class="b ${done?'pri':''}" onclick="toggleProteinToday()">${done?'飲んだ ✓':'まだ飲んでない'}</button></div>
+    <button class="b ${done?'pri':''}" onclick="addProteinServing()">＋ 飲んだ（今日 ${Number(obj[today]||0)} 回）</button></div>
     <p class="daynote" style="margin:4px 0 6px;">過去の日もタップすれば記録・修正できます</p>
     ${proteinCalHTML(14, true)}`;
 }
@@ -963,6 +971,7 @@ function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMo
 function renderLog(){
   const sel=document.getElementById("lsession");
   sel.innerHTML=WEEK.map((w,i)=>`<option value="${i}" ${i===selDay?'selected':''}>${w.d}：${w.title.split(' ・ ')[0]}</option>`).join("")+'<option value="7">夜：柔軟性20分</option>';
+  document.getElementById("lchecks").onchange=updateCheckCount;
   drawChecks(+sel.value);
   sel.onchange=()=>drawChecks(+sel.value);
   document.getElementById("lrpe").oninput=(e)=>document.getElementById("lrpeout").textContent=e.target.value;
@@ -973,7 +982,9 @@ function drawChecks(i){
   const ids=[...new Set(i===7?NIGHT.map(x=>x.id):WEEK[i].ex)];
   document.getElementById("lchecks").innerHTML=ids.map(id=>
     `<label class="chk"><input type="checkbox" data-id="${id}"><span>${EX[id]?EX[id].n:id}</span></label>`).join("");
+  updateCheckCount();
 }
+function updateCheckCount(){document.getElementById("checkCount").textContent="実施した種目をタップ　"+document.querySelectorAll("#lchecks input:checked").length+"種目 ✓";}
 async function saveLog(){
   const done=[...document.querySelectorAll('#lchecks input:checked')].map(c=>EX[c.dataset.id]?.n||c.dataset.id);
   const rec={date:todayStr(),session:sessionName(+document.getElementById("lsession").value),
@@ -1101,7 +1112,7 @@ function renderStep(){
  buttons='<button class="rn-btn pri" onclick="rnGoLog()">記録へ</button><button class="rn-btn" onclick="exitRunner()">閉じる</button>';
  }else{
  const set=st.set?`セット ${st.set}/${st.of}${st.side?'・'+st.side+'側':''}`:'';
- body=`<div class="rn-set">${set||st.label}</div><div class="rn-ex">${st.t==='rest'?st.label:label}</div>`;
+ body=`<progress aria-label="ガイドの進行" style="width:100%" value="${RN.i+1}" max="${RN.steps.length}"></progress><div class="rn-set">${set||st.label}</div><div class="rn-ex">${st.t==='rest'?st.label:label}</div>`;
  if(st.t==='work'||st.t==='hold')body+=`<div class="rn-big">${st.reps}</div>`;
  body+=`<div class="${st.t==='work'?'rn-next':'rn-big'}" id="rnClock">${st.t==='work'?'回数を終えたら「セット完了」':fmt(st.dur)}</div><div class="rn-cue">${st.cue||''}</div><div class="rn-next">次：${nextLabel}</div><div class="rn-next" id="rnTotal"></div>`;
  if(RN.notice){body+=`<div class="rn-cue">${RN.notice}</div>`;RN.notice='';}
@@ -1135,8 +1146,7 @@ async function renderProgress(){
   const el=document.getElementById('progress'); if(!el) return;
   el.innerHTML=`<div class="dayhead">進捗</div><div class="daynote">読み込み中…</div>`;
   const logs=loadLogs().slice().sort((a,b)=>a.date.localeCompare(b.date));
-  const garminDays=await gistPullGarmin();
-  const withingsDays=await gistPullWithings();
+  const [garminDays,withingsDays]=await Promise.all([gistPullGarmin(),gistPullWithings()]);
 
   const today=new Date(); const cal=[];
   for(let i=13;i>=0;i--){
@@ -1154,9 +1164,26 @@ async function renderProgress(){
   const weightData=(withingsDays||[]).map(w=>({d:w.date, v:w.weight_kg}));
   const fatData=(withingsDays||[]).filter(w=>w.fat_ratio_pct!=null).map(w=>({d:w.date, v:w.fat_ratio_pct}));
 
+  const weight=weightData.filter(x=>Number.isFinite(x.v)).at(-1);
+  const sleep=(garminDays||[]).filter(x=>x.sleep_seconds>0).at(-1);
+  const minutes=sleep?Math.round(sleep.sleep_seconds/60):0;
+  const protein=loadProtein();
+  const weeks=[0,7,14,21].map(offset=>{
+    const end=isoDaysAgo(offset), start=isoDaysAgo(offset+6);
+    const hits=Object.entries(protein).filter(([d,v])=>d>=start&&d<=end&&v);
+    const count=hits.reduce((n,[,v])=>n+Number(v),0);
+    const values=fatData.filter(x=>x.d>=start&&x.d<=end&&Number.isFinite(x.v));
+    const fat=values.length?(values.reduce((n,x)=>n+x.v,0)/values.length).toFixed(1)+'%':'—';
+    return `<tr><td>${start.slice(5)}〜${end.slice(5)}</td><td>${count?count+'回':'記録なし'}</td><td>${fat}（${values.length}日）</td></tr>`;
+  }).join('');
+  const habits=[['筋トレ',logs.filter(l=>l.session!=='夜').map(l=>l.date),'次の朝は固定メニューから'],['プロテイン',Object.keys(protein).filter(d=>protein[d]),'次の朝食の前にシェイカーを出しておこう'],['夜の柔軟',logs.filter(l=>l.session==='夜').map(l=>l.date),'次のお風呂上がりに好きな1種目から']];
+  const restart=habits.filter(([,dates])=>dates.length&&dates.every(d=>d<isoDaysAgo(6)));
   el.innerHTML=`
-    <div class="dayhead">進捗</div>
-    <div class="daynote">積み重ねと体の変化を振り返る画面</div>
+    <div class="dayhead">最近の調子</div>
+    <div class="pg-stats"><div class="pg-stat"><span>睡眠時間</span><b>${sleep?Math.floor(minutes/60)+'時間'+minutes%60+'分':'—'}</b><small>${sleep?sleep.date:'データなし'}</small></div><div class="pg-stat"><span>体重</span><b>${weight?weight.v+' kg':'—'}</b><small>${weight?weight.d:'データなし'}</small></div></div>
+    <div class="btnrow"><button class="b pri" onclick="document.querySelector('[data-tab=week]').click()">筋トレを開く</button><button class="b" onclick="document.querySelector('[data-tab=log]').click()">今日の記録へ</button></div>
+    <div class="catlab">プロテインと体脂肪率</div><table style="width:100%;text-align:left"><thead><tr><th>7日間</th><th>摂取記録</th><th>平均体脂肪率</th></tr></thead><tbody>${weeks}</tbody></table><small>以前の「飲んだ」は1日1回換算。体脂肪率は測定日の平均です。</small>
+    ${restart.length?'<div class="catlab">また始めるなら</div>'+restart.map(([name,,tip])=>`<p><b>${name}</b> · 直近7日は記録なし<br>${tip}</p>`).join(''):''}
     <div class="pg-stats"><div class="pg-stat"><b>${recordedDays}</b><span>記録した日数</span></div><div class="pg-stat"><b>${last7}</b><span>直近7日の実施</span></div></div>
     <div class="catlab">実施カレンダー（直近14日）</div>
     ${calHTML}
@@ -1367,8 +1394,8 @@ function renderFeet(){
 }
 
 renderWeek(); renderForms(); renderTimer(); renderLog(); renderSkin(); renderFeet(); renderMonthly();
-if(getToken()){ const gt=document.getElementById('ghtoken'); if(gt) gt.value=getToken(); syncLogsOnLoad(); syncProteinOnLoad(); syncSuppOnLoad(); syncBreathOnLoad(); }
-else { const s=document.getElementById('syncStatus'); if(s) s.textContent="未設定（PCと同期しない）"; renderProteinWidget(); renderSuppWidget(); renderBreathWidget(); }
+if(getToken()){ const gt=document.getElementById('ghtoken'); if(gt) gt.value=getToken(); Promise.allSettled([syncLogsOnLoad(),syncProteinOnLoad(),syncSuppOnLoad(),syncBreathOnLoad()]).then(renderProgress); }
+else { const s=document.getElementById('syncStatus'); if(s) s.textContent="未設定（PCと同期しない）"; renderProteinWidget(); renderSuppWidget(); renderBreathWidget(); renderProgress(); }
 </script>
 </body>
 </html>
