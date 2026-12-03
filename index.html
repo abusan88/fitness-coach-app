@@ -153,6 +153,13 @@
   .month-record p{white-space:pre-wrap;overflow-wrap:anywhere;}
   #monthly :focus-visible{outline:2px solid var(--acc);outline-offset:3px;}
   @media(max-width:400px){.month-fields{grid-template-columns:1fr;}}
+  .chk:has(:checked){background:#ddf6e9;color:#154936;border-color:#57a480;font-weight:650}
+  .chk{cursor:pointer}
+  .set-stamps{display:inline-flex;gap:4px;vertical-align:middle;margin-right:8px}
+  .set-stamps i{width:10px;height:10px;border-radius:50%;border:1px solid #78988c}
+  .set-stamps i.hit{background:#249565}
+  .receipt:not(:empty){margin:12px 0;padding:12px 16px;border-left:4px solid #249565;background:#e4f6ec;color:#174e37;border-radius:6px}
+  @media(prefers-reduced-motion:no-preference){.receipt.show{animation:stamp-in .25s ease-out}.chk{transition:background .15s}@keyframes stamp-in{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}}
 </style>
 </head>
 <body>
@@ -211,7 +218,7 @@
       <input type="range" id="lrpe" min="1" max="10" value="7" step="1"></div>
     <div class="field"><label>メモ（痛み・翌朝の状態・気づき）</label>
       <textarea id="lnotes" placeholder="例：手首軽い張り／朝の安静時心拍+1／しゃがみが深くなった"></textarea></div>
-    <div class="btnrow"><button class="b pri" id="lsave">今日の記録を保存</button></div>
+    <div class="btnrow"><button class="b pri" id="lsave">今日の記録を保存</button></div><div class="receipt" id="saveReceipt" role="status"></div>
 
     <details class="ex" style="margin-bottom:14px;">
       <summary><span><span class="exn">PC同期設定</span><span class="ext" id="syncStatus">未確認</span></span></summary>
@@ -984,7 +991,13 @@ function drawChecks(i){
     `<label class="chk"><input type="checkbox" data-id="${id}"><span>${EX[id]?EX[id].n:id}</span></label>`).join("");
   updateCheckCount();
 }
-function updateCheckCount(){document.getElementById("checkCount").textContent="実施した種目をタップ　"+document.querySelectorAll("#lchecks input:checked").length+"種目 ✓";}
+function updateCheckCount(){
+  const boxes=Array.from(document.querySelectorAll('#lchecks input'));
+  const count=boxes.filter(box=>box.checked).length;
+  const stamps=boxes.map(box=>box.checked?'<i class="hit"></i>':'<i></i>').join('');
+  document.getElementById('checkCount').innerHTML='<span class="set-stamps" aria-hidden="true">'+stamps+'</span>'+(count?count+'種目できた！':'できた種目をタップ');
+  document.getElementById('saveReceipt').textContent='';
+}
 async function saveLog(){
   const done=[...document.querySelectorAll('#lchecks input:checked')].map(c=>EX[c.dataset.id]?.n||c.dataset.id);
   const rec={date:todayStr(),session:sessionName(+document.getElementById("lsession").value),
@@ -994,6 +1007,10 @@ async function saveLog(){
 
   localStorage.setItem(LK,JSON.stringify(logs));
   document.getElementById("lsave").textContent="保存しました ✓";
+  const receipt=document.getElementById('saveReceipt');
+  receipt.textContent=done.length?'✓ '+done.length+'種目を記録！　'+done.join('・'):'✓ 今日の記録を保存しました';
+  receipt.classList.remove('show');
+  requestAnimationFrame(()=>receipt.classList.add('show'));
   drawLogList();
   const status=document.getElementById('syncStatus');
   if(getToken()){
@@ -1180,6 +1197,7 @@ async function renderProgress(){
   const restart=habits.filter(([,dates])=>dates.length&&dates.every(d=>d<isoDaysAgo(6)));
   el.innerHTML=`
     <div class="dayhead">最近の調子</div>
+    <p class="daynote">${logs.some(l=>l.date===isoDaysAgo(0))?'✓ 今日の運動を記録済み · ':''}この7日で運動を記録した日　${last7}日</p>
     <div class="pg-stats"><div class="pg-stat"><span>睡眠時間 · 理想 7時間</span><b>${sleep?Math.floor(minutes/60)+'時間'+minutes%60+'分':'—'}</b><small>${sleep?sleep.date:'データなし'}</small></div><div class="pg-stat"><span>体重 · 当面の目標 75kg</span><b>${weight?weight.v+' kg':'—'}</b><small>${weight?weight.d:'データなし'}</small></div></div>
     <div class="btnrow"><button class="b pri" onclick="document.querySelector('[data-tab=week]').click()">筋トレを開く</button><button class="b" onclick="document.querySelector('[data-tab=log]').click()">今日の記録へ</button></div>
     <div class="catlab">プロテインと体脂肪率</div><table style="width:100%;text-align:left"><thead><tr><th>7日間</th><th>摂取記録</th><th>平均体脂肪率</th></tr></thead><tbody>${weeks}</tbody></table><small>以前の「飲んだ」は1日1回換算。体脂肪率は測定日の平均です。</small>
