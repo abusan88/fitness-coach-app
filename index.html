@@ -1180,7 +1180,7 @@ async function renderProgress(){
   const restart=habits.filter(([,dates])=>dates.length&&dates.every(d=>d<isoDaysAgo(6)));
   el.innerHTML=`
     <div class="dayhead">最近の調子</div>
-    <div class="pg-stats"><div class="pg-stat"><span>睡眠時間</span><b>${sleep?Math.floor(minutes/60)+'時間'+minutes%60+'分':'—'}</b><small>${sleep?sleep.date:'データなし'}</small></div><div class="pg-stat"><span>体重</span><b>${weight?weight.v+' kg':'—'}</b><small>${weight?weight.d:'データなし'}</small></div></div>
+    <div class="pg-stats"><div class="pg-stat"><span>睡眠時間 · 理想 7時間</span><b>${sleep?Math.floor(minutes/60)+'時間'+minutes%60+'分':'—'}</b><small>${sleep?sleep.date:'データなし'}</small></div><div class="pg-stat"><span>体重 · 当面の目標 75kg</span><b>${weight?weight.v+' kg':'—'}</b><small>${weight?weight.d:'データなし'}</small></div></div>
     <div class="btnrow"><button class="b pri" onclick="document.querySelector('[data-tab=week]').click()">筋トレを開く</button><button class="b" onclick="document.querySelector('[data-tab=log]').click()">今日の記録へ</button></div>
     <div class="catlab">プロテインと体脂肪率</div><table style="width:100%;text-align:left"><thead><tr><th>7日間</th><th>摂取記録</th><th>平均体脂肪率</th></tr></thead><tbody>${weeks}</tbody></table><small>以前の「飲んだ」は1日1回換算。体脂肪率は測定日の平均です。</small>
     ${restart.length?'<div class="catlab">また始めるなら</div>'+restart.map(([name,,tip])=>`<p><b>${name}</b> · 直近7日は記録なし<br>${tip}</p>`).join(''):''}
