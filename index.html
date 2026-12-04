@@ -533,8 +533,9 @@ const EX = {
 };
 
 /* ===== 週の構成：固定20分＋追加30分、準備と整理を含め最大60分 ===== */
-EX.dailyburpee={n:"固定：バーピー（筋トレの後）",t:"日課・曜日で負荷を配分",sr:"6回×2〜8回×3まで",ok:["筋力種目の後。月水は6回×2・RPE6〜7、火金も6回×2まで。土は回復していれば8回×3まで・RPE7〜8","セット間約2分。木日は跳ばない型5回×1〜2、RPE3〜4。腕立ても省略可","昨日の跳躍疲労が残る土曜は跳ばない型。時間を埋めるための追加はしない"],ng:["痛み・強い寝不足・体調不良では省略。毎日の固定は義務ではない"]};
-EX.dailysquat={n:"固定：スクワット",t:"股関節・脚の制御",sr:"8〜12回×2（土は3まで）",ok:["月火水金は2セット・余力3回。土は回復していれば3セット・余力1〜2回","セット間2分、必要なら3分。木日は支えあり8回×1〜2、RPE3〜4","膝とつま先を揃え、痛みのない範囲で下ろしを制御"],ng:["張り・引っ掛かりを押して深く沈む"]};
+EX.dailyburpee={n:"固定：バーピー",t:"心肺・全身",sr:"8回×3・休憩2分",breath:"立ち上がるときに吐く。足を戻す間も息を止めない。",ok:["手をつく → 足を後ろへ → 足を戻す → 立ち上がる。静かに着地。"],ng:["フォームが崩れたらそのセットを終了"]};
+EX.dailysquat={n:"固定：スクワット",t:"両脚",sr:"合計50回",breath:"しゃがみながら吸い、立ちながら吐く。",ok:["足裏全体で床を押す。疲れたら途中で区切る。"]};
+EX.widesquat={...EX.dailysquat,n:"固定：ワイドスクワット",ok:["足幅を肩幅より少し広く。膝をつま先の方向へ。股関節に違和感が出ない深さで。"]};
 EX.jumpquality={n:"垂直ジャンプ：高さと着地",t:"火金・疲れる前に",sr:"3回×3／休憩2〜3分",ok:["準備直後。毎回静止してから高く素早く跳び、静かに着地する","セット間2分、脚の軽さが戻らなければ3分。高く跳ぶ質を保つ","高さや着地が崩れたら終了。時間不足ならセットを減らす"],ng:["ふくらはぎ・アキレス腱・膝の痛みがある日に跳ぶ","休憩を削って回数をこなす"]};
 EX.deadbug={n:"デッドバグ",t:"体幹・骨盤の制御",sr:"左右5回×2",ok:["仰向けで膝を曲げ、対角の手脚をゆっくり遠ざけて戻す。左右交互","腰が反らない小さな範囲から。息を吐きながら伸ばす"],ng:["腰を反らせて遠くまで伸ばす"]};
 EX.nightlunge={n:"支持あり片膝立ちストレッチ",t:"股関節前面",sr:"左右30秒×2",ok:["膝の下にタオル、横の椅子に手を添える。お尻を軽く締め骨盤を立て、少し前へ移動","腰を反らず後ろ脚の付け根に軽い伸び。膝が痛ければ立位の小さな前後開脚に変更"],ng:["前の股関節が詰まるまで押す"]};
@@ -542,31 +543,38 @@ EX.nightwide={n:"支持あり浅い左右移動",t:"内もも・動きの制御"
 EX.nightthoracic={n:"横向き・胸椎の回旋",t:"胸・背中の動き",sr:"左右5回×2",ok:["横向きで膝を曲げて重ね、頭を枕で支える。上の手をゆっくり開き胸を回して戻す","骨盤と膝は重ねたまま、1回4〜6秒。手を床につける必要はない"],ng:["腰を反る・肩や背中の痛みを我慢する"]};
 EX.nightprep={n:"夜の準備",t:"楽な動き",sr:"2分以内",ok:["楽に足踏みし、小さな股関節の動きで体調を確認。風呂上がりでも反動をつけない"]};
 EX.nightfinish={n:"呼吸と足首の動き",t:"落ち着ける",sr:"2分以内",ok:["座って足首を左右10回ずつゆっくり曲げ伸ばし。残りは自然呼吸。めまいがあれば休む"]};
+// 正面から見た開始・下降姿勢。足幅は種目に合わせる。
+function squatDiagram(wide){
+ const width=wide?31:17;
+ const figure=(x,low)=>{const hip=low?68:53,shoulder=hip-25,knee=wide?26:14;return `<g transform="translate(${x} 0)" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"><circle cy="${shoulder-10}" r="6"/><path d="M0 ${shoulder}V${hip} M-14 ${shoulder+12}L0 ${shoulder}l14 12 M0 ${hip}L-${knee} 74l-${width-knee} 18 M0 ${hip}L${knee} 74l${width-knee} 18"/></g>`;};
+ return `<svg viewBox="0 0 200 100" style="width:100%;max-width:240px" role="img" aria-label="正面から見た立位としゃがんだ姿勢">${figure(48,false)}${figure(150,true)}<text x="90" y="55" fill="currentColor">→</text></svg>`;
+}
+EX.widesquat.f=squatDiagram(true);
+EX.dailysquat.f=squatDiagram(false);
+EX.dailyburpee.f='<div class="fig"><b>① 手を床へ　→　② 足を後ろへ<br>③ 足を戻す　→　④ 立ち上がる</b></div>';
 const DAILY=[];
 const DUR=["calf","tibialis","balance","wrist"];
 const slot=(id,min,rx)=>({id,min,rx});
 const MAINREST="セット間2分、必要なら3分。余力1〜2回";
 const LEGREST="左右切替30〜60秒、左右一巡後2〜3分";
 const WEEK=[
- {d:"月",cl:"d-acc",title:"押す・引く・体幹",note:"主要種目の難度を維持。翌日のジャンプに備え固定脚種目は中程度。",slots:[slot("pushup",8,"6〜10回×3・"+MAINREST),slot("tuberow",8,"8〜12回×3・"+MAINREST),slot("pike",7,"6〜10回×2・"+MAINREST),slot("deadbug",5,"左右5回×2・左右交互、一巡後60秒休憩")]},
- {d:"火",cl:"d-warn",title:"ジャンプ・片脚の制御",note:"ジャンプは準備直後。追加枠27分、移動・休憩を含む。",slots:[slot("jumpquality",8,"3回×3・セット間2〜3分"),slot("bulg",10,"8回×2/脚・"+LEGREST),slot("hipsupported",5,"5回×2/脚・左右交互、一巡後30〜60秒休憩"),slot("balancesupported",4,"20秒×2/脚・切替15秒、一巡後30秒休憩")]},
- {d:"水",cl:"d-acc",title:"背中・肩・体幹",note:"火曜の下肢負荷から回復しながら上半身の質を保つ。",slots:[slot("tuberow",8,"8〜12回×3・"+MAINREST),slot("pike",7,"6〜10回×2・"+MAINREST),slot("face",5,"12回×2・休憩60〜90秒"),slot("core_b",5,"20〜30秒×2/側・切替15〜30秒、一巡後60秒休憩")]},
- {d:"木",cl:"d-ok",title:"心肺の土台・股関節",note:"会話できる有酸素と動きの練習。固定も跳ばない軽い型。",slots:[slot("zone2",20,"会話できる速歩・室内足踏み20分"),slot("hipsupported",5,"5回×2/脚・一巡後30〜60秒休憩"),slot("balancesupported",4,"20秒×2/脚・一巡後30秒休憩")]},
- {d:"金",cl:"d-warn",title:"ジャンプ・上半身・姿勢",note:"ジャンプ→固定スクワット→追加筋力→バーピー。追加26分。",slots:[slot("jumpquality",8,"3回×3・セット間2〜3分"),slot("pushup",8,"6〜10回×3・"+MAINREST),slot("face",5,"12回×2・休憩60〜90秒"),slot("core_b",5,"20〜30秒×2/側・切替15〜30秒、一巡後60秒休憩")]},
- {d:"土",cl:"d-acc",title:"もも裏・背中・体幹",note:"昨日の跳躍疲労が残ればセットを減らし、バーピーは跳ばない型へ。",slots:[slot("sldl",10,"8回×2/脚・"+LEGREST),slot("hamcurl",6,"両脚6〜8回×2・休憩2分。片脚なら各側6回×1から"),slot("tuberow",8,"8〜12回×3・"+MAINREST),slot("deadbug",5,"左右5回×2・一巡後60秒休憩")]},
- {d:"日",cl:"d-gray",title:"回復・動きの練習",note:"時間を埋めず早く終えてよい。固定も跳ばない軽い型。",slots:[slot("zone2",20,"楽な歩行・足踏み20分"),slot("hipsupported",5,"5回×2/脚・一巡後30〜60秒休憩"),slot("balancesupported",4,"20秒×2/脚・一巡後30秒休憩")]}
+{d:"月",cl:"d-acc",title:"背中・胸・体幹",note:"ベース週5・追加も週5が目安。張りや疲れが強い日は量を減らす。",slots:[slot("tuberow",8,"楽な歩行"),slot("pushup",8,"楽な歩行"),slot("deadbug",5,"楽な歩行")]},
+{d:"火",cl:"d-acc",title:"ジャンプ・股関節",note:"ベース週5・追加も週5が目安。張りや疲れが強い日は量を減らす。",slots:[slot("jumpquality",8,"楽な歩行"),slot("sldl",10,"楽な歩行"),slot("balancesupported",4,"楽な歩行")]},
+{d:"水",cl:"d-acc",title:"回復・任意の散歩",note:"休養優先。歩きたい日に楽な速さで。",slots:[slot("zone2",15,"楽な歩行")]},
+{d:"木",cl:"d-acc",title:"背中・肩甲骨",note:"ベース週5・追加も週5が目安。張りや疲れが強い日は量を減らす。",slots:[slot("tuberow",8,"楽な歩行"),slot("face",6,"楽な歩行"),slot("core_b",6,"楽な歩行")]},
+{d:"金",cl:"d-acc",title:"ジャンプ・肩・体幹",note:"ベース週5・追加も週5が目安。張りや疲れが強い日は量を減らす。",slots:[slot("jumpquality",8,"楽な歩行"),slot("pike",8,"楽な歩行"),slot("deadbug",5,"楽な歩行")]},
+{d:"土",cl:"d-acc",title:"もも裏・背中",note:"ベース週5・追加も週5が目安。張りや疲れが強い日は量を減らす。",slots:[slot("hamcurl",7,"楽な歩行"),slot("tuberow",8,"楽な歩行"),slot("hipsupported",5,"楽な歩行")]},
+{d:"日",cl:"d-acc",title:"回復・任意の散歩",note:"休養優先。歩きたい日に楽な速さで。",slots:[slot("zone2",15,"楽な歩行")]}
 ];
 const NIGHT=[slot("nightprep",2,"足踏みと小さい股関節運動"),slot("hamtowel",3,"左右30秒×2。切替・休憩は合計60秒以内"),slot("nightlunge",3,"左右30秒×2。切替・休憩は合計60秒以内"),slot("nightwide",3,"左右5回×2・1回約4秒。余りは休憩"),slot("nightthoracic",3,"左右5回×2・1回4〜6秒。余りは休憩"),slot("hipsupported",2,"左右5回×2・1回約3秒。余りは休憩"),slot("balancesupported",2,"左右20秒×2。切替・休憩40秒"),slot("nightfinish",2,"足首左右10回ずつ＋自然呼吸")];
-WEEK.forEach(w=>{w.ex=["dailysquat",...w.slots.map(x=>x.id),"dailyburpee"];});
+WEEK.forEach((w,i)=>{w.ex=daySlots(i).map(x=>x.id);});
 function sessionName(i){return i===7?'夜':WEEK[i].d;}
 function daySlots(di){
  if(di===7)return NIGHT.map(x=>({...x,rx:rxText(x.id,di,x.rx),group:'夜の柔軟性（20分以内）'}));
  const extra=WEEK[di].slots.map(x=>({...x,rx:rxText(x.id,di,x.rx),group:'追加枠（30分以内）'}));
- const easy=di===3||di===6;
- const squat={...slot('dailysquat',8,easy?'支えあり8回×1〜2・RPE3〜4、休憩60〜90秒':di===5?'8〜12回×3まで・余力1〜2回、休憩2〜3分':'8〜12回×2・余力3回、休憩2〜3分'),group:'固定枠（合計20分以内）'};
- const burpee={...slot('dailyburpee',12,easy?'跳ばない型5回×1〜2・RPE3〜4、休憩約2分':di===5?'8回×3まで・RPE7〜8、休憩約2分。疲労が残れば跳ばない型':'6回×2まで・RPE6〜7、休憩約2分'),group:'固定枠（合計20分以内）'};
- squat.rx=rxText(squat.id,di,squat.rx);burpee.rx=rxText(burpee.id,di,burpee.rx);
- return extra[0].id==='jumpquality'?[extra[0],squat,...extra.slice(1),burpee]:[squat,...extra,burpee];
+ if(di===2||di===6)return extra.map(x=>({...x,group:'回復（任意）'}));
+ const base=(id,min)=>({...slot(id,min,rxText(id,di,'')),group:'ベース（週5・合計20分以内）'});
+ return [...extra.filter(x=>x.id==='jumpquality'),base('widesquat',5),base('dailysquat',5),...extra.filter(x=>x.id!=='jumpquality'),base('dailyburpee',10)];
 }
 
 /* ===== 描画 ===== */
@@ -603,7 +611,7 @@ function renderWeek(){
   document.getElementById("dayview").innerHTML=
     `<div class="dayhead">${w.d}曜：${w.title}</div><div class="daynote">${w.note}</div>`+
     `<button class="startbtn" onclick="startRunner(${selDay})">▶ この日のメニューを開始（ガイド）</button>`+
-    `<div class="daynote">準備8分＋固定20分＋追加最大30分＋整理2分＝60分以内。開始すると準備タイマーが動きます。回数運動はセット完了ボタン→休憩カウント→次セット。種目の上限には移動・休憩を含みます。休憩延長で入り切らないセットは省略し、急いで回数を消化しない。強い寝不足や痛みの日は省略・変更。</div>`+
+    `<div class="daynote">活動日は準備8分＋ベース20分＋追加最大30分＋整理2分＝60分以内。開始すると準備タイマーが動きます。回数運動はセット完了ボタン→休憩カウント→次セット。種目の上限には移動・休憩を含みます。休憩延長で入り切らないセットは省略し、急いで回数を消化しない。強い寝不足や痛みの日は省略・変更。</div>`+
     daySlots(selDay).map(x=>`<div class="catlab">${x.group}：${x.min}分以内／${x.rx}</div>`+exHTML(x.id,x.rx)).join("")+
     `<div class="catlab">整理2分：楽な歩行で呼吸を整える。柔軟性は夜へ</div>`+
     `<div class="dayhead">夜：柔軟性と動きの制御・20分以内</div><div class="daynote">お風呂上がりなどに。軽い伸びの範囲で反動なし。痛み・しびれ・引っ掛かりがあれば省略。左右とも同じ量で角度を調整。体が冷えている日は入浴後など、温まってから開始。翌朝に悪化したら次回は量を半分に。枠の余りは休憩し、伸ばし続けない。</div><button class="startbtn" onclick="startRunner(7)">▶ 夜の20分メニューを開始</button>`+
@@ -1055,8 +1063,9 @@ function prescription(id,di){
  core_b:[2,'30秒',60,1,30,'肩・骨盤を一直線。余裕なら膝つきから脚を伸ばす形へ。崩れる前に終了。'],
  deadbug:[2,'左右6回ずつ',60,0,75,'片側ずつ3秒で伸ばす。腰が浮かなければ脚を少し遠くへ。'],
  jumpquality:[3,'3回',150,0,30,'1回ごとに姿勢を整え、高く跳んで静かに着地。高さや着地が崩れたら終了。疲労感を目標にしない。'],
- dailysquat:[easy?2:di===5?3:2,easy?'8回':'10〜12回',easy?90:120,0,75,easy?'支えあり・楽な範囲。':'下ろし3秒・下で1秒。痛み・音のない範囲。火金は余力3回、他は2〜3回。'],
- dailyburpee:[easy?2:di===5?3:2,easy?'5回':di===5?'8回':'6回',120,0,60,easy?'跳ばない型。RPE3〜4。':'フォームを保つ。通常RPE6〜7、土曜も最大8。追加しない。'],
+ widesquat:[1,'合計50回',0,0,210,EX.widesquat.ok[0]],
+ dailysquat:[1,'合計50回',0,0,210,EX.dailysquat.ok[0]],
+ dailyburpee:[3,'8回',120,0,65,EX.dailyburpee.ok[0]],
  hipsupported:[2,'5回',night?10:30,1,15,'壁に手を添え、膝を低く上げ下げするだけ。後ろから前へ回さない。音や違和感が出れば省略。'],
  balancesupported:[2,'20秒',night?10:30,1,20,'開眼・平らな床で指先を添える。左右切替10秒。'],
  hamtowel:[2,'30秒',15,1,30,'軽い伸びで保持。ももの裏にタオルを回し、膝裏を引かない。'],
@@ -1066,7 +1075,7 @@ function prescription(id,di){
  };
  const c=configs[id];return c?{sets:c[0],reps:c[1],rest:c[2],sides:!!c[3],work:c[4],cue:c[5],hold:['core_b','balancesupported','hamtowel','nightlunge'].includes(id),switchSec:id==='bulg'||id==='sldl'?30:10}:null;
 }
-function rxText(id,di,fallback){const p=prescription(id,di);return p?`${p.reps}×${p.sets}セット${p.sides?'／左右それぞれ':''}・休憩${p.rest}秒${p.sides?'、左右切替'+p.switchSec+'秒':''}。${p.cue}`:fallback;}
+function rxText(id,di,fallback){const p=prescription(id,di);return p?`${p.reps}×${p.sets}セット${p.sides?'／左右それぞれ':''}${p.rest?'・休憩'+p.rest+'秒':'・途中で小休止可'}${p.sides?'、左右切替'+p.switchSec+'秒':''}。${p.cue}`:fallback;}
 function buildSteps(di){
  const steps=[];
  const timed=(label,dur,key)=>steps.push({t:'timed',label,dur,key,cap:dur});
@@ -1132,6 +1141,11 @@ function renderStep(){
  body=`<progress aria-label="ガイドの進行" style="width:100%" value="${RN.i+1}" max="${RN.steps.length}"></progress><div class="rn-set">${set||st.label}</div><div class="rn-ex">${st.t==='rest'?st.label:label}</div>`;
  if(st.t==='work'||st.t==='hold')body+=`<div class="rn-big">${st.reps}</div>`;
  body+=`<div class="${st.t==='work'?'rn-next':'rn-big'}" id="rnClock">${st.t==='work'?'回数を終えたら「セット完了」':fmt(st.dur)}</div><div class="rn-cue">${st.cue||''}</div><div class="rn-next">次：${nextLabel}</div><div class="rn-next" id="rnTotal"></div>`;
+ if(st.id && st.t!=='rest'){
+  const e=EX[st.id];
+  const breath=e.breath||({jumpquality:'跳ぶときに短く吐き、着地後に自然に吸う。',deadbug:'手脚を伸ばして吐き、戻して吸う。',hipsupported:'膝を上げて吐き、下ろして吸う。',balancesupported:'片脚で立ちながらゆっくり呼吸する。',nightwide:'横に移るときに吐き、中央で吸う。',nightthoracic:'胸を開いて吸い、戻して吐く。',zone2:'短い文を話せる呼吸を保つ。'}[st.id])||'姿勢を保ったまま自然に吸い、ゆっくり吐く。';
+  body+=`<div class="rn-cue"><b>呼吸</b>　${breath}</div>`+exHTML(st.id,st.reps||st.label);
+ }
  if(RN.notice){body+=`<div class="rn-cue">${RN.notice}</div>`;RN.notice='';}
  if(st.t==='work')buttons='<button class="rn-btn pri" onclick="rnAdvance()">セット完了 → 休憩・次へ</button>';
  else if(st.t==='hold')buttons='<button id="rnHoldBtn" class="rn-btn pri" onclick="rnStartHold()">姿勢を整えて開始</button><button class="rn-btn" onclick="rnAdvance()">このセットを終了</button>';
